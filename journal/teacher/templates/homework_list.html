@@ -87,7 +87,7 @@
               {% else %}
               <span><i class="bi bi-calendar-event"></i> Без срока</span>
               {% endif %}
-              {% with n=hw.files.all|length %}{% if n %}<span><i class="bi bi-paperclip"></i> Материалы: {{ n }}</span>{% endif %}{% endwith %}
+              {% if hw.file %}<span><i class="bi bi-paperclip"></i> Материалы: 1</span>{% endif %}
             </div>
           </div>
           {% if hw.status == 'draft' %}<span class="hw-tag draft">Черновик</span>
@@ -113,33 +113,17 @@
             {% endif %}
           </form>
 
-          <form method="post" action="{% url 'teacher:homework_delete' hw.pk %}" class="d-inline" onsubmit="return confirm('Удалить задание?')">
-            {% csrf_token %}
-            <button class="hw-act danger" aria-label="Удалить"><i class="bi bi-trash"></i></button>
-          </form>
+          <button type="button" class="hw-act danger" aria-label="Удалить"
+                  data-bs-toggle="modal" data-bs-target="#hwDeleteModal"
+                  data-url="{% url 'teacher:homework_delete' hw.pk %}"
+                  data-title="{{ hw.title }}" data-group="{{ hw.group.group_name }}">
+            <i class="bi bi-trash"></i>
+          </button>
         </div>
 
         <div class="collapse" id="hw-{{ hw.pk }}">
-          <div class="hw-details">
-            <div class="hw-details-text">{{ hw.text }}</div>
-            {% if hw.files.all %}
-            <div class="hw-media-grid">
-              {% for f in hw.files.all %}
-              <div class="hw-media-item">
-                <div class="hw-media-preview">
-                  {% if f.kind == 'image' %}<a href="{{ f.file.url }}" target="_blank"><img src="{{ f.file.url }}" alt="{{ f.name }}" loading="lazy"></a>
-                  {% elif f.kind == 'video' %}<video src="{{ f.file.url }}" controls preload="metadata"></video>
-                  {% else %}<a href="{{ f.file.url }}" target="_blank" class="hw-doc-link"><i class="bi bi-file-earmark-text"></i></a>{% endif %}
-                </div>
-                <div class="hw-media-caption">
-                  <div class="hw-media-name" title="{{ f.name }}">{{ f.name }}</div>
-                  <a href="{{ f.file.url }}" target="_blank" download>Скачать</a>
-                </div>
-              </div>
-              {% endfor %}
-            </div>
-            {% endif %}
-          </div>
+          <div class="hw-details">{{ hw.text }}{% if hw.file %}
+            <br><a href="{{ hw.file.url }}" target="_blank" class="hw-act"><i class="bi bi-paperclip"></i> {{ hw.file.name|cut:'homework/' }}</a>{% endif %}</div>
         </div>
       </article>
       {% empty %}
@@ -189,4 +173,30 @@
 
   </div>
 </div>
+
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade hw-modal" id="hwDeleteModal" tabindex="-1" aria-labelledby="hwDeleteTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="" class="modal-content" id="hwDeleteForm">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="modal-body">
+        <div class="hw-modal-icon"><i class="bi bi-trash"></i></div>
+        <h2 class="hw-modal-title" id="hwDeleteTitle">Удалить задание?</h2>
+        <p class="hw-modal-text">
+          Задание <strong id="hwDeleteName"></strong> для группы <span id="hwDeleteGroup"></span>
+          будет удалено без возможности восстановления.
+        </p>
+      </div>
+      <div class="hw-modal-foot">
+        <button type="button" class="hw-btn" data-bs-dismiss="modal">Отмена</button>
+        <button type="submit" class="hw-btn danger">Удалить</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'custom-js/homework_list.js' %}"></script>
 {% endblock %}
