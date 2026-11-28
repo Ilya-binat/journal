@@ -22,6 +22,8 @@ from openpyxl import Workbook
 from .forms import HomeworkForm
 from administrator.models import StudentGroup
 
+from django.utils.http import url_has_allowed_host_and_scheme
+
 
 @role_required('Тренер')
 def teacher_schedule(request):
@@ -1169,7 +1171,7 @@ def homework_create(request):
 @role_required('Тренер')
 def homework_edit(request, pk):
     homework = get_object_or_404(Homework, pk=pk, group__coach=request.user)
-    form = HomeworkForm(request.POST or None, request.FILES or None, instance=homework, coach=request.user )
+    form = HomeworkForm(request.POST or None, request.FILES or None, instance=homework, coach=request.user)
 
     if form.is_valid() and request.method == 'POST':
         homework = form.save(commit=False)
@@ -1183,21 +1185,31 @@ def homework_edit(request, pk):
 
         messages.success(request, 'Задание обновлено')
         return redirect('teacher:homework_list')
-    return render(request, 'homework_create.html', {'form': form, 'homework': homework, 'title': 'Редактирование задания'})
-
+    return render(request, 'homework_create.html',
+                  {'form': form, 'homework': homework, 'title': 'Редактирование задания'})
 
 
 @role_required('Тренер')
 @require_POST
 def homework_delete(request, pk):
     homework = get_object_or_404(Homework, pk=pk, group__coach=request.user)
+    title = homework.title
 
-    if homework.file:
+    # Удаляем файлы с диска: новые вложения (HomeworkFile) и старое поле file, если оно ещё есть
+    for attachment in homework.files.all():
+        attachment.file.delete(save=False)
+    if getattr(homework, 'file', None):
         homework.file.delete(save=False)
-    homework.delete()
-    messages.success(request, 'Задание удалено')
 
+    homework.delete()
+    messages.success(request, f'Задание «{title}» удалено')
+
+    # Возвращаемся на ту же вкладку и с теми же фильтрами, с которых удаляли
+    next_url = request.POST.get('next')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
     return redirect('teacher:homework_list')
+
 
 @role_required('Тренер')
 @require_POST

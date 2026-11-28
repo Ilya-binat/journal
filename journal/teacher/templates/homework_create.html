@@ -45,14 +45,30 @@
         </div>
 
         <div class="hw-file-box">
-          <label for="{{ form.file.id_for_label }}">Материалы к заданию</label>
-          {{ form.file }}
-          {% if homework and homework.file %}
-          <small>Сейчас: <a href="{{ homework.file.url }}" target="_blank">{{ homework.file.name|cut:'homework/' }}</a>. Новый файл заменит текущий.</small>
-          {% else %}
-          <small>Документ, фото или видео, который получат спортсмены.</small>
+          <label for="filesInput">Материалы к заданию</label>
+
+          {% if homework and homework.files.all %}
+          <div class="hw-media-grid">
+            {% for f in homework.files.all %}
+            <div class="hw-media-item">
+              <div class="hw-media-preview">
+                {% if f.kind == 'image' %}<img src="{{ f.file.url }}" alt="{{ f.name }}">
+                {% elif f.kind == 'video' %}<video src="{{ f.file.url }}" preload="metadata" muted></video>
+                {% else %}<i class="bi bi-file-earmark-text"></i>{% endif %}
+              </div>
+              <div class="hw-media-caption">
+                <div class="hw-media-name" title="{{ f.name }}">{{ f.name }}</div>
+                <label class="hw-media-remove"><input type="checkbox" name="remove_files" value="{{ f.pk }}"> Удалить</label>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
           {% endif %}
-          {% for error in form.file.errors %}<div class="hw-error">{{ error }}</div>{% endfor %}
+
+          <input id="filesInput" type="file" name="files" multiple accept="{{ file_accept }}" class="form-control">
+          <ul id="filesPicked" class="hw-picked"></ul>
+          <small>До 10 файлов. Фото (JPG, PNG, WebP, GIF) до 10 МБ, видео (MP4, WebM, MOV) до 100 МБ, документы (PDF, Word, Excel, PowerPoint, TXT, ZIP) до 20 МБ. Всего до 200 МБ.</small>
+          {% for error in file_errors %}<div class="hw-error">{{ error }}</div>{% endfor %}
         </div>
 
         <div class="hw-info">Задание увидят все спортсмены выбранной группы.</div>
@@ -73,4 +89,20 @@
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block script %}
+<script>
+  // Показываем названия выбранных файлов
+  const filesInput = document.getElementById('filesInput')
+  const filesPicked = document.getElementById('filesPicked')
+  filesInput.addEventListener('change', () => {
+    filesPicked.innerHTML = ''
+    Array.from(filesInput.files).forEach(file => {
+      const li = document.createElement('li')
+      li.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} МБ`
+      filesPicked.appendChild(li)
+    })
+  })
+</script>
 {% endblock %}
