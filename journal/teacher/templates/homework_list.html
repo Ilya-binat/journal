@@ -87,7 +87,9 @@
               {% else %}
               <span><i class="bi bi-calendar-event"></i> Без срока</span>
               {% endif %}
-              {% if hw.file %}<span><i class="bi bi-paperclip"></i> Материалы: 1</span>{% endif %}
+              {% if hw.status != 'draft' %}<span><i class="bi bi-chat-left-text"></i> Ответов: {{ hw.answers }} из {{ hw.group_size }}</span>{% endif %}
+              {% with n=hw.files.all|length %}{% if n %}<span><i class="bi bi-paperclip"></i> Материалы: {{ n }}</span>{% endif %}{% endwith %}
+
             </div>
           </div>
           {% if hw.status == 'draft' %}<span class="hw-tag draft">Черновик</span>
