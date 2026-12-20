@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from django.contrib import messages
-from django.db.models import Count, Q
+from django.db.models import Count, Q, F
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -13,18 +13,27 @@ from users.decorators import role_required
 from users.models import *
 from administrator.models import *
 
+from teacher.models import *
 
-@role_required('Тренер', 'Спортсмен')
+
+@role_required('Тренер')
 def homework_list(request):
     today = date.today()
-    base = Homework.objects.filter(group__coach=request.user).select_related('group')
+    base = Homework.objects.filter(group__coach=request.user).select_related('group').prefetch_related('files')
 
     tab = request.GET.get('tab', 'all')
     group_id = request.GET.get('group', '')
-    query = request.GET.get('query', '').strip()
+    query = request.GET.get('q', '').strip()
     sort = request.GET.get('sort', 'new')
-
+    # Не проверенные домашние задания
+    pending_answers = HomeworkSubmission.objects.filter(
+        homework__group__coach=request.user, status=HomeworkSubmission.PENDING
+    )
+    pending_homework_ids = pending_answers.values('homework_id')
     items = base
+    if tab == 'review':
+        items = items.filter(pk__in=pending_homework_ids)
+
     if tab in (Homework.DRAFT, Homework.CLOSED, Homework.ACTIVE):
         items = items.filter(status=tab)
     else:
@@ -42,10 +51,22 @@ def homework_list(request):
     else:
         sort = 'new'
         items = items.order_by('-date', '-id')
+    # Для каждого задания считается сколько ответов всего, сколько принято и сколько на проверке
+    items = list(items.annotate(
+        answers=Count('submissions'),
+        pending=Count('submissions', filter=Q(submissions__status=HomeworkSubmission.PENDING)),
+        accepted=Count('submissions', filter=Q(submissions__status=HomeworkSubmission.ACCEPTED)),
+    ))
 
-    items = list(items)
+    group_sizes = dict(
+        StudentGroup.objects.filter(group__coach=request.user)
+            .values_list('group_id').annotate(n=Count('id'))
+    )
 
     for hw in items:
+        hw.group_size = group_sizes.get(hw.group_id, 0)
+        hw.accepted_pct = hw.accepted * 100 // hw.group_size if hw.group_size else 0
+        hw.pending_pct = hw.pending * 100 // hw.group_size if hw.group_size else 0
         hw.days_left = (hw.deadline - today).days if hw.deadline else None
         hw.overdue = hw.status == Homework.ACTIVE and hw.days_left is not None and hw.days_left < 0
 
@@ -55,6 +76,7 @@ def homework_list(request):
         closed=Count('id', filter=Q(status=Homework.CLOSED)),
         draft=Count('id', filter=Q(status=Homework.DRAFT))
     )
+    counts['review'] = base.filter(pk__in=pending_homework_ids).count()
 
     active_qs = base.filter(status=Homework.ACTIVE)  # Активные дз
     overdue_qs = active_qs.filter(deadline__lt=today)  # Активные но просроченные
@@ -63,6 +85,7 @@ def homework_list(request):
     return render(request, 'homework_list.html', {
         'items': items,
         'counts': counts,
+        'pending_total': pending_answers.count(),
         'overdue_count': overdue_qs.count(),
         'soon_count': soon_qs.count(),
         'attention': overdue_qs.order_by('deadline')[:5],
@@ -174,3 +197,46 @@ def homework_status(request, pk):
         homework.save(update_fields=['status'])
         messages.success(request, 'Статус задания обнавлен')
     return redirect('teacher:homework_list')
+
+
+# Страница задания для тренера, ответы всех спортсменов группы
+@role_required('Тренер')
+def homework_detail(request, pk):
+    homework = get_object_or_404(
+        Homework.objects.select_related('group').prefetch_related('files'),
+        pk=pk, group__coach=request.user
+    )
+    submissions = {
+        s.student_id: s
+        for s in homework.submissions.select_related('student').prefetch_related('files')
+    }
+
+    students = [
+        sg.student for sg in StudentGroup.objects
+            .filter(group=homework.group)
+            .select_related('student')
+            .order_by('student__last_name', 'student__first_name')
+    ]
+    order = {'pending': 0, 'returned': 1, 'none': 2, 'accepted': 3}
+    rows = []
+
+    for student in students:
+        submission = submissions.get(student.pk)
+        rows.append({'student': student, 'sub': submission, 'state': submission.status if submission else 'none'})
+    rows.sort(key=lambda r: order[r['state']])
+
+    stats = {
+        'total': len(rows),
+        'pending': sum(1 for r in rows if r['state'] == 'pending'),
+        'accepted': sum(1 for r in rows if r['state'] == 'accepted'),
+        'returned': sum(1 for r in rows if r['state'] == 'returned'),
+        'none': sum(1 for r in rows if r['state'] == 'none'),
+    }
+
+    return render(request, 'homework_detail.html',
+                  {'homework': homework, 'stats': stats, 'rows': rows})
+
+
+@role_required('Тренер')
+def homework_review(request, pk, sub_pk):
+    pass

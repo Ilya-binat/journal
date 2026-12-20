@@ -21,5 +21,6 @@ urlpatterns = [
     path('homework/<int:pk>/edit', views.homework_edit, name='homework_edit'),
     path('homework_status/<int:pk>', views.homework_status, name='homework_status'),
     path('homework/<int:pk>/delete', views.homework_delete, name='homework_delete'),
-
+    path('homework/<int:pk>/', views.homework_detail, name='homework_detail'),
+    path('homework/<int:pk>/review/<int:sub_pk>', views.homework_review, name='homework_review'),
 ]

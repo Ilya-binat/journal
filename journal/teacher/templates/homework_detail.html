@@ -1,0 +1,145 @@
+{% extends 'base_layout.html' %}
+{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'custom-css/homework.css' %}">
+
+<div class="hw container-fluid py-4 px-lg-4">
+  <div class="hw-form-wrap" style="max-width: 900px">
+
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+
+    <a href="{% url 'teacher:homework_list' %}" class="hw-back"><i class="bi bi-arrow-left"></i> Все задания</a>
+
+    <!-- Задание -->
+    <section class="hw-card mb-3">
+      <div class="hw-form-head">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <p class="hw-eyebrow">КАРТОЧКА ЗАДАНИЯ</p>
+            <h1>{{ homework.title }}</h1>
+          </div>
+          <a href="{% url 'teacher:homework_edit' homework.pk %}" class="hw-act">Изменить</a>
+        </div>
+        <div class="hw-meta">
+          <span><i class="bi bi-people"></i> Группа {{ homework.group.group_name }}</span>
+          <span><i class="bi bi-calendar"></i> Выдано {{ homework.date|date:'d.m.Y' }}</span>
+          {% if homework.deadline %}<span><i class="bi bi-calendar-event"></i> Срок {{ homework.deadline|date:'d.m.Y' }}</span>{% endif %}
+        </div>
+        <div class="hw-summary">
+          <div class="hw-chip"><b>{{ stats.pending }}</b>на проверке</div>
+          <div class="hw-chip"><b>{{ stats.accepted }}</b>принято</div>
+          <div class="hw-chip"><b>{{ stats.returned }}</b>возвращено</div>
+          <div class="hw-chip"><b>{{ stats.none }}</b>не сдали</div>
+        </div>
+      </div>
+      <div class="hw-form-body">
+        <div class="hw-details-text">{{ homework.text }}</div>
+        {% if homework.files.all %}
+        <div class="hw-media-grid">
+          {% for f in homework.files.all %}
+          <div class="hw-media-item">
+            <div class="hw-media-preview">
+              {% if f.kind == 'image' %}<a href="{{ f.file.url }}" target="_blank"><img src="{{ f.file.url }}" alt="{{ f.name }}" loading="lazy"></a>
+              {% elif f.kind == 'video' %}<video src="{{ f.file.url }}" controls preload="metadata"></video>
+              {% else %}<a href="{{ f.file.url }}" target="_blank" class="hw-doc-link"><i class="bi bi-file-earmark-text"></i></a>{% endif %}
+            </div>
+            <div class="hw-media-caption">
+              <div class="hw-media-name" title="{{ f.name }}">{{ f.name }}</div>
+              <a href="{{ f.file.url }}" target="_blank" download>Скачать</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Ответы группы -->
+    <section class="hw-card" aria-label="Ответы группы">
+      <div class="hw-form-head">
+        <h1 style="font-size:17px">Ответы группы</h1>
+        <p>Спортсменов в группе: {{ stats.total }}. Сначала показаны работы, которые нужно проверить.</p>
+      </div>
+
+      {% for row in rows %}
+      {% with sub=row.sub st=row.student %}
+      <article class="hw-answer" id="{% if sub %}answer-{{ sub.pk }}{% else %}student-{{ st.pk }}{% endif %}">
+        <div class="hw-answer-head">
+          <span class="hw-avatar">{{ st.last_name|slice:":1" }}{{ st.first_name|slice:":1" }}</span>
+          <div>
+            <b>{{ st.last_name }} {{ st.first_name }}{% if not st.last_name and not st.first_name %}{{ st.email }}{% endif %}</b>
+            {% if sub %}<small>Отправлено {{ sub.submitted_at|date:'d.m.Y H:i' }}</small>{% endif %}
+          </div>
+          {% if row.state == 'accepted' %}<span class="hw-tag closed">Принято</span>
+          {% elif row.state == 'pending' %}<span class="hw-tag late">На проверке</span>
+          {% elif row.state == 'returned' %}<span class="hw-tag returned">Возвращено</span>
+          {% else %}<span class="hw-tag draft">Не сдано</span>{% endif %}
+        </div>
+
+        {% if sub %}
+          <div class="hw-answer-text">{{ sub.text|default:"Комментария нет" }}</div>
+
+          {% if sub.files.all %}
+          <div class="hw-media-grid">
+            {% for f in sub.files.all %}
+            <div class="hw-media-item">
+              <div class="hw-media-preview">
+                {% if f.kind == 'image' %}<a href="{{ f.file.url }}" target="_blank"><img src="{{ f.file.url }}" alt="{{ f.name }}" loading="lazy"></a>
+                {% elif f.kind == 'video' %}<video src="{{ f.file.url }}" controls preload="metadata"></video>
+                {% else %}<a href="{{ f.file.url }}" target="_blank" class="hw-doc-link"><i class="bi bi-file-earmark-text"></i></a>{% endif %}
+              </div>
+              <div class="hw-media-caption">
+                <div class="hw-media-name" title="{{ f.name }}">{{ f.name }}</div>
+                <a href="{{ f.file.url }}" target="_blank" download>Скачать</a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if row.state != 'pending' and sub.coach_comment %}
+          <div class="hw-comment-box"><b>Ваш комментарий:</b> {{ sub.coach_comment }}</div>
+          {% endif %}
+
+          {% if row.state == 'pending' %}
+          <form method="post" action="{% url 'teacher:homework_review' homework.pk sub.pk %}" class="hw-review">
+            {% csrf_token %}
+            <textarea name="comment" placeholder="Комментарий спортсмену (обязателен, если возвращаете работу)">{{ sub.coach_comment }}</textarea>
+            <div class="hw-review-actions">
+              <button type="submit" name="action" value="return" class="hw-act">Вернуть на доработку</button>
+              <button type="submit" name="action" value="accept" class="hw-act ok">Принять работу</button>
+            </div>
+          </form>
+          {% else %}
+          <details class="hw-redo">
+            <summary>Изменить решение</summary>
+            <form method="post" action="{% url 'teacher:homework_review' homework.pk sub.pk %}" class="hw-review">
+              {% csrf_token %}
+              <textarea name="comment" placeholder="Комментарий спортсмену">{{ sub.coach_comment }}</textarea>
+              <div class="hw-review-actions">
+                <button type="submit" name="action" value="return" class="hw-act">Вернуть на доработку</button>
+                <button type="submit" name="action" value="accept" class="hw-act ok">Принять работу</button>
+              </div>
+            </form>
+          </details>
+          {% endif %}
+        {% else %}
+          <p class="hw-answer-text mb-0">Ответ пока не отправлен.</p>
+        {% endif %}
+      </article>
+      {% endwith %}
+      {% empty %}
+      <div class="hw-empty">
+        <h3>В группе нет спортсменов</h3>
+        <p>Когда спортсмены появятся в группе, их ответы будут видны здесь.</p>
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -51,6 +51,7 @@
         <div class="hw-tabs">
           <button name="tab" value="all" class="hw-tab {% if current_tab == 'all' %}active{% endif %}">Все <span class="hw-count">{{ counts.all }}</span></button>
           <button name="tab" value="active" class="hw-tab {% if current_tab == 'active' %}active{% endif %}">Активные <span class="hw-count">{{ counts.active }}</span></button>
+          <button name="tab" value="review" class="hw-tab {% if current_tab == 'review' %}active{% endif %}">На проверке <span class="hw-count">{{ counts.review }}</span></button>
           <button name="tab" value="draft" class="hw-tab {% if current_tab == 'draft' %}active{% endif %}">Черновики <span class="hw-count">{{ counts.draft }}</span></button>
           <button name="tab" value="closed" class="hw-tab {% if current_tab == 'closed' %}active{% endif %}">Завершённые <span class="hw-count">{{ counts.closed }}</span></button>
         </div>
@@ -101,8 +102,20 @@
         <p class="hw-desc">{{ hw.text }}</p>
 
         <div class="hw-item-bottom">
+          {% if hw.status != 'draft' %}
+          <div class="hw-progress-wrap">
+            <div class="hw-progress-label"><span>Принято</span><b>{{ hw.accepted }} из {{ hw.group_size }}</b></div>
+            <div class="hw-progress" title="Принято {{ hw.accepted }}, на проверке {{ hw.pending }}, всего ответов {{ hw.answers }}">
+              <i style="width: {{ hw.accepted_pct }}%"></i><i class="wait" style="width: {{ hw.pending_pct }}%"></i>
+            </div>
+          </div>
+          <div class="hw-spacer"></div>
+          <a href="{% url 'teacher:homework_detail' hw.pk %}" class="hw-act {% if hw.pending %}primary{% endif %}">
+            {% if hw.pending %}Проверить ответы · {{ hw.pending }}{% else %}Ответы группы{% endif %} <i class="bi bi-arrow-right"></i>
+          </a>
+          {% endif %}
           <button class="hw-act" type="button" data-bs-toggle="collapse" data-bs-target="#hw-{{ hw.pk }}">Подробнее</button>
-          <a href="{% url 'teacher:homework_edit' hw.pk %}" class="hw-act primary">Изменить <i class="bi bi-arrow-right"></i></a>
+          <a href="{% url 'teacher:homework_edit' hw.pk %}" class="hw-act">Изменить</a>
 
           <form method="post" action="{% url 'teacher:homework_status' hw.pk %}" class="d-inline">
             {% csrf_token %}
@@ -124,8 +137,26 @@
         </div>
 
         <div class="collapse" id="hw-{{ hw.pk }}">
-          <div class="hw-details">{{ hw.text }}{% if hw.file %}
-            <br><a href="{{ hw.file.url }}" target="_blank" class="hw-act"><i class="bi bi-paperclip"></i> {{ hw.file.name|cut:'homework/' }}</a>{% endif %}</div>
+          <div class="hw-details">
+            <div class="hw-details-text">{{ hw.text }}</div>
+            {% if hw.files.all %}
+            <div class="hw-media-grid">
+              {% for f in hw.files.all %}
+              <div class="hw-media-item">
+                <div class="hw-media-preview">
+                  {% if f.kind == 'image' %}<a href="{{ f.file.url }}" target="_blank"><img src="{{ f.file.url }}" alt="{{ f.name }}" loading="lazy"></a>
+                  {% elif f.kind == 'video' %}<video src="{{ f.file.url }}" controls preload="metadata"></video>
+                  {% else %}<a href="{{ f.file.url }}" target="_blank" class="hw-doc-link"><i class="bi bi-file-earmark-text"></i></a>{% endif %}
+                </div>
+                <div class="hw-media-caption">
+                  <div class="hw-media-name" title="{{ f.name }}">{{ f.name }}</div>
+                  <a href="{{ f.file.url }}" target="_blank" download>Скачать</a>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
         </div>
       </article>
       {% empty %}
