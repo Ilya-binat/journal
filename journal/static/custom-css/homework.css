@@ -1,9 +1,12 @@
 /* Домашние задания: список (homework_list.html) и форма (homework_create.html) */
-.hw {
+:root {
     --hw-blue: #2563eb;
     --hw-ink: #111827;
     --hw-muted: #6b7280;
     --hw-line: #e6e9ef;
+}
+
+.hw {
     color: var(--hw-ink);
     max-width: 1800px;
 }
@@ -763,4 +766,84 @@
     .hw-item {
         padding: 16px;
     }
+}
+
+
+/* ---------- модальное окно удаления ---------- */
+.hw-modal .modal-dialog {
+    max-width: 420px;
+}
+
+.hw-modal .modal-content {
+    background: #fff;                 /* перекрываем глобальный form { background: #f8f9fa } из style.css */
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(17, 24, 39, .25);
+    overflow: hidden;
+}
+
+.hw-modal .modal-body {
+    padding: 28px 28px 8px;
+    text-align: center;
+}
+
+.hw-modal-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: #fef0ef;
+    color: #bd3632;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+.hw-modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: var(--hw-ink);
+}
+
+.hw-modal-text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--hw-muted);
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.hw-modal-text strong {
+    color: var(--hw-ink);
+    font-weight: 600;
+}
+
+.hw-modal-foot {
+    display: flex;
+    gap: 10px;
+    padding: 20px 28px 26px;
+}
+
+.hw-modal-foot .hw-btn {
+    flex: 1;
+    justify-content: center;
+}
+
+.hw-btn.danger {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+}
+
+.hw-btn.danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #fff;
+}
+
+.hw-btn.danger:disabled {
+    opacity: .6;
+    cursor: default;
 }

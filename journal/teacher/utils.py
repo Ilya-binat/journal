@@ -9,6 +9,7 @@ from datetime import timedelta
 
 KPI_PASS_PERCENT = 65
 
+
 def get_week_days(current_date):
     start_of_week = current_date - timedelta(days=current_date.weekday())
 
@@ -141,6 +142,7 @@ def get_week_training(request):
 
     return result
 
+
 def get_attendance_count(slot_id):
     counts = (
         Attendance.objects
@@ -157,6 +159,7 @@ def get_attendance_count(slot_id):
 
     return result
 
+
 # Функция определяет результат сдачи студента по нормативу и полу
 
 def is_score_passed(test_item, athlete, score):
@@ -168,10 +171,17 @@ def is_score_passed(test_item, athlete, score):
     norm = test_item.max_cor_male if athlete.gender == 'Мужчина' else test_item.max_cor_female
     if norm is None:
         return None
-# Если результат меньше норматива и направление = lower, то сдал. Если напрвление higher и результат больше норматива то сдал
+    # Если результат меньше норматива и направление = lower, то сдал. Если напрвление higher и результат больше норматива то сдал
     if test_item.better_direction == 'lower':
-       return score <= norm
+        return score <= norm
     return score >= norm
 
 
-
+# Находит вбранный экзамен в базе
+def get_group_assessment(group, assessment_id=None):
+    qs = Assessment.objects.filter(group=group)
+    if assessment_id:
+        assessment = qs.filter(pk=assessment_id).first()
+        if assessment:
+            return assessment
+    return qs.order_by('-date_start', '-id').first()
