@@ -3,17 +3,21 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.db.models import Count, Q, F
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from teacher.forms import HomeworkForm
 from teacher.homework_files import validate_files, ACCEPT
-from teacher.models import Homework
+from teacher.models import Homework, HomeworkSubmission
 from users.decorators import role_required
 from users.models import *
 from administrator.models import *
 
 from teacher.models import *
+
+
 
 
 @role_required('Тренер')
@@ -239,4 +243,21 @@ def homework_detail(request, pk):
 
 @role_required('Тренер')
 def homework_review(request, pk, sub_pk):
-    pass
+    submission = get_object_or_404(HomeworkSubmission, pk=sub_pk, homework_id=pk, homework__group__coach=request.user)
+    action = request.POST.get('action')
+    comment = request.POST.get('comment', '').strip()
+
+    if action == 'return' and not comment:
+        messages.error(request, 'Что бы вернуть работу напишите комментарий')
+    elif action in ('accept', 'return'):
+        submission.status = HomeworkSubmission.ACCEPTED if action == 'accept' else HomeworkSubmission.RETURNED
+        submission.coach_comment = comment
+        submission.reviewed_at = timezone.now()
+        submission.save()
+        messages.success(request, 'Работа принята' if action == 'accept' else 'Работа возвращена на доработку')
+
+    return redirect(f'{reverse("teacher:homework_detail", args=[pk])}#answer-{sub_pk}')
+
+
+
+
