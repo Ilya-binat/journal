@@ -138,6 +138,29 @@ class StudentGroup(models.Model):
     )
 
 
+# Модель истории состова группы-журнал изменений
+class GroupMembership(models.Model):
+    student = models.ForeignKey(
+        "users.CustomUser",
+        on_delete=models.CASCADE,
+        related_name="memberships",
+    )
+    group = models.ForeignKey(
+        "administrator.Group",
+        on_delete=models.CASCADE,
+        related_name="memberships",
+    )
+    joined_at = models.DateField(null=True, blank=True)
+    left_at = models.DateField(null=True, blank=True)
+    left_reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['-joined_at', '-id']
+
+    def __str__(self):
+        return f"{self.student} · {self.group} · {self.joined_at or '—'}…{self.left_at or 'сейчас'}"
+
+
 # Модель расписания
 class Schedule(models.Model):
     coach = models.ForeignKey(
@@ -197,6 +220,12 @@ STATUS_CHOICES = [
     ("late", "Опаздал"),
 ]
 
+ABSENCE_REASON_CHOICES = [
+    ("unspecified", "Причина не указана"),
+    ("illness", "Болезнь"),
+    ("other", "Другое")
+]
+
 
 # Модель расписания
 class Attendance(models.Model):
@@ -218,6 +247,7 @@ class Attendance(models.Model):
         related_name="marked_attendances",
     )
     arrival_time = models.TimeField(null=True, blank=True)
+    absence_reason = models.CharField(max_length=20, choices=ABSENCE_REASON_CHOICES, default="unspecified")
 
     class Meta:
         unique_together = ("slot", "student")
@@ -249,6 +279,7 @@ ASSESSMENT_TYPE_CHOICES = [
     ('special', 'СФП')
 ]
 
+
 class Assessment(models.Model):
     name = models.CharField(max_length=255)
     coach = models.ForeignKey(
@@ -265,7 +296,6 @@ class Assessment(models.Model):
     date_start = models.DateField()
     date_end = models.DateField()
 
-
     class Meta:
         unique_together = ("name", "coach", "group", "date_start", "date_end")
 
@@ -278,18 +308,19 @@ class Assessment(models.Model):
 
 
 #  Модель тестовых испытаний
-unit_choices=[
-    ('секунды','сек.'),
-    ('минуты','мин.'),
+unit_choices = [
+    ('секунды', 'сек.'),
+    ('минуты', 'мин.'),
     ('сантиметры', 'см.'),
-    ('метры','м.'),
-    ('количество повторений','кол-во.повт.')
+    ('метры', 'м.'),
+    ('количество повторений', 'кол-во.повт.')
 ]
 
-BETTER_DIRECTION_CHOICES=[
-    ('lower','Меньше-лучше'),
-    ('higher','Больше-лучше')
+BETTER_DIRECTION_CHOICES = [
+    ('lower', 'Меньше-лучше'),
+    ('higher', 'Больше-лучше')
 ]
+
 
 class TestItem(models.Model):
     name = models.CharField(max_length=255)
@@ -301,19 +332,21 @@ class TestItem(models.Model):
     sport_type = models.ForeignKey(TrainingType, on_delete=models.CASCADE)
     min_value = models.FloatField(null=True, blank=True)
     max_value = models.FloatField(null=True, blank=True)
-    better_direction = models.CharField(max_length=10, default='lower' , choices=BETTER_DIRECTION_CHOICES)
+    better_direction = models.CharField(max_length=10, default='lower', choices=BETTER_DIRECTION_CHOICES)
 
     def __str__(self):
         return f'{self.name}-{self.stage}-{self.assessment_type}'
 
+
 # Модель результатов сдачи КПИ
 ASSESSMENT_RESULT_CHOICES = [
-    ('passed','Сдал'),
-    ('failed','Не сдал'),
+    ('passed', 'Сдал'),
+    ('failed', 'Не сдал'),
     ('absent', 'Отсутствовал'),
     ('exempted', 'Освобожден'),
     ('empty', 'Нет результата')
 ]
+
 
 # Модель результата КПИ для отдельного студента
 class AssessmentResult(models.Model):
@@ -327,9 +360,7 @@ class AssessmentResult(models.Model):
         limit_choices_to={"role": "Спортсмен"},
     )
     score = models.FloatField(null=True, blank=True)  # Результат выполнения
-    result = models.CharField(max_length=50, choices=ASSESSMENT_RESULT_CHOICES)#Поле выбора
-
+    result = models.CharField(max_length=50, choices=ASSESSMENT_RESULT_CHOICES)  # Поле выбора
 
     def __str__(self):
         return f"{self.athlete} - {self.test_item} ({self.score})"
-

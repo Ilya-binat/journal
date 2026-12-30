@@ -108,7 +108,11 @@
                             </label>
 
                         </div>
-
+                            <select class="att-reason" data-id="{{ student.pk }}" aria-label="Причина отсутствия" hidden="">
+                                <option value="unspecified">Причина не указана</option>
+                                <option value="illness">Болезнь</option>
+                                <option value="other">Другое</option>
+                            </select>
                         <!-- COMMENT TOGGLE -->
                         <button class="att-btn att-btn-icon att-comment-toggle"
                                 data-target="cmnt-{{ student.pk }}"

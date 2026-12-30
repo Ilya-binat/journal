@@ -43,7 +43,19 @@ const totalStudents = document.querySelectorAll('.att-row').length;
 let allPresentActive = false;
 let allAbsentActive = false;
 
+function syncReasons() {
+    document.querySelectorAll('.att-row').forEach(row => {
+        const checked = row.querySelector('input.att-radio:checked')
+        const select = row.querySelector('.att-reason')
+        if (!select) return
+        const needReason = checked && ['absent', 'excused'].includes(checked.dataset.action)
+        select.hidden = !needReason
+        if (!needReason) select.value = 'unspecified'
+    })
+}
+
 function updateStats() {
+    syncReasons()
     const present = document.querySelectorAll('input[data-action="present"]:checked').length;
     const absent = document.querySelectorAll('input[data-action="absent"]:checked').length;
     const excused = document.querySelectorAll('input[data-action="excused"]:checked').length;
@@ -191,6 +203,7 @@ saveAttendance.addEventListener('click', async () => {
         student_id: input.dataset.id,
         status: input.dataset.action,
         note: input.closest('.att-row').querySelector('.att-textarea').value,
+        absence_reason: input.closest('.att-row').querySelector('.att-reason').value,
         arrival_time: arrivalTime
     }));
 
@@ -241,6 +254,8 @@ document.querySelectorAll('.att-row').forEach(
 
         const target = row.querySelector(`input[data-action="${saved.status}"]`)
         if (target) target.checked = true
+        const reason = row.querySelector('.att-reason')
+        if (reason && saved.reason) reason.value = saved.reason
         if (saved.note) {
             let textarea = row.querySelector('.att-textarea')
             if (textarea) textarea.value = saved.note

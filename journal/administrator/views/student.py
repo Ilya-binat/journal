@@ -5,6 +5,7 @@ import json
 from ..models import *
 from users.decorators import role_required
 
+
 #  Выводим список спортсменов в зависимости от роли 'Если АДМИН, то все иначе только ПРЕПОДАВАТЕЛЬ'
 @role_required('Администратор', 'Тренер')
 def students(request):
@@ -53,28 +54,24 @@ def student(request, pk):
 @role_required('Администратор')
 def save_student_group(request, pk):
     student = get_object_or_404(CustomUser, pk=pk)
-
     data = json.loads(request.body)
-
     groups = data.get("group", [])
 
     if not groups:
         return JsonResponse(
-
             {"error": "Группа не выбрана"},
-
             status=400
-
         )
 
-    group_id = groups[0]
+    group = get_object_or_404(Group, pk=groups[0])
+    student_groups = list(StudentGroup.objects.filter(student=student))
 
-    student_group = StudentGroup.objects.filter(student=student).exists()
-    if student_group:
-        StudentGroup.objects.filter(student=student).update(group=group_id)
-    else:
-        group = get_object_or_404(Group, pk=group_id)
+    if not student_groups:
         StudentGroup.objects.create(student=student, group=group)
+    for student_group in student_groups:
+        if student_group.group_id != group.id:
+            student_group.group = group
+            student_group.save(update_fields=['group'])
 
     return JsonResponse({"status": "ok"})
 
@@ -84,6 +81,7 @@ def delete_student_group(request, pk):
     student_group = get_object_or_404(StudentGroup, pk=pk)
 
     if request.method == "POST":
+        student_group._left_reason = request.POST.get('reason').strip()[:255]
         student_group.delete()
 
     return JsonResponse({"status": "ok"})

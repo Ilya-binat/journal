@@ -63,7 +63,8 @@ def mark_attendance(request, slot_id):
     attendance_map = {
         a.student_id: {
             'status': a.status,
-            'note': a.note
+            'note': a.note,
+            'reason': a.adsence_reason,
         }
         for a in existing
 
@@ -126,13 +127,31 @@ def save_slot_notes(request, slot_id):
 @require_POST
 @role_required('Тренер')
 def save_all_attendance(request, slot_id):
-    data = json.loads(request.body)  # список [{student_id, status, note, arrival_time}]
+    slot = get_object_or_404(Slot, pk=slot_id, coach=request.user)
+    #
+    try:
+        data = json.loads(request.body)  # список [{student_id, status, note, arrival_time}]
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'status': 'error'
+        }, status=400)
+    valid_statuses = dict(STATUS_CHOICES)
+    valid_reasons = dict(ABSENCE_REASON_CHOICES)
+
     for item in data:
+        status = item.get('status')
+        if status not in valid_statuses:
+            return JsonResponse({'status': 'error', 'message': 'Не известный статус'})
+        reason = item.get('absence_reason')
+        if status not in('absent', 'excused') or reason not in valid_reasons:
+            reason = 'unspecified'
+
         Attendance.objects.update_or_create(
-            slot_id=slot_id,
+            slot=slot,
             student_id=item['student_id'],
             defaults={
                 'status': item['status'],
+                'absence_reason': reason,
                 'note': item.get('note', ''),
                 'arrival_time': item.get('arrival_time'),
                 'marked_by': request.user,

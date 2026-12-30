@@ -634,9 +634,17 @@ body {
     flex-shrink: 0;
 }
 
-.att-toast-icon.success { color: #16A34A; }
-.att-toast-icon.error { color: #DC2626; }
-.att-toast-icon.warning { color: #D97706; }
+.att-toast-icon.success {
+    color: #16A34A;
+}
+
+.att-toast-icon.error {
+    color: #DC2626;
+}
+
+.att-toast-icon.warning {
+    color: #D97706;
+}
 
 .att-toast-body {
     flex: 1;
@@ -679,6 +687,28 @@ body {
     background: rgba(0, 0, 0, 0.15);
 }
 
-.att-toast.success .att-toast-progress { background: #16A34A; }
-.att-toast.error .att-toast-progress { background: #DC2626; }
-.att-toast.warning .att-toast-progress { background: #D97706; }
+.att-toast.success .att-toast-progress {
+    background: #16A34A;
+}
+
+.att-toast.error .att-toast-progress {
+    background: #DC2626;
+}
+
+.att-toast.warning .att-toast-progress {
+    background: #D97706;
+}
+
+.att-reason {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #374151;
+    background: #fff;
+}
+
+.att-reason[hidden] {
+    display: none;
+}
