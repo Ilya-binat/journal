@@ -18,7 +18,9 @@
             <th scope="col">Разряд</th>
             <th scope="col">Группа</th>
             <th scope="col">Тренер</th>
+            {% if user.role == 'Администратор' %}
             <th scope="col" class="text-end">Действия</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -73,7 +75,7 @@
             <!-- ВАЖНО -->
 
             <td class="text-end">
-
+            {% if user.role == 'Администратор' %}
                 <div class="dropdown">
 
                     <button class="btn btn-sm btn-light"
@@ -132,7 +134,7 @@
 
                                 <i class="bi bi-trash"></i>
 
-                                Удалить
+                                Исключить из группы
 
                             </button>
 
@@ -143,8 +145,9 @@
                     </ul>
 
                 </div>
-
+                {% endif %}
             </td>
+
         </tr>
         {% endfor %}
         </tbody>
@@ -183,7 +186,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                Исключить студента из этой группы?
+                <p>Исключить студента из этой группы?</p>
+                <label for="leftReason" class="form-label small text-muted mb-1" >Причина исклчения</label>
+                <input type="text" id="leftReason" class="form-control" maxlength="255" placeholder="На пример:Заявление родителей, перевод в другую группу">
 
             </div>
             <div class="modal-footer">
@@ -286,12 +291,15 @@
         fetch('/administrator/delete_student_group/' + id, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
                 'X-CSRFToken': getCookie('csrftoken')// getCookie - вернет тот параметр который мы запросим, в данном случае она возвращает csrf - токен
             },
+            body: new URLSearchParams({reason:document.querySelector('#leftReason').value.trim()})
         })
             .then(response => location.reload())  // promise - действия которые выполняются раз за разом.
             .catch(error => console.log(error))
     }
+    document.querySelector('#deleteGroupModal').addEventListener('show.bs.modal',() =>{
+        document.querySelector('#leftReason').value=''
+    })
 </script>
 {% endblock %}

@@ -81,7 +81,7 @@ def delete_student_group(request, pk):
     student_group = get_object_or_404(StudentGroup, pk=pk)
 
     if request.method == "POST":
-        student_group._left_reason = request.POST.get('reason').strip()[:255]
+        student_group._left_reason = request.POST.get('reason', '').strip()[:255]
         student_group.delete()
 
     return JsonResponse({"status": "ok"})
